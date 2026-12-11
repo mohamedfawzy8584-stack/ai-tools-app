@@ -1,10 +1,13 @@
 import 'package:ai_tools_hub/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('Home screen shows title and tool cards',
       (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+
     await tester.pumpWidget(const AiToolsApp());
     await tester.pumpAndSettle();
 
@@ -42,5 +45,30 @@ void main() {
       scrollable: find.byType(Scrollable).at(2),
     );
     expect(find.text('مقفولة حالياً'), findsOneWidget);
+  });
+
+  testWidgets('Language toggle switches UI to English',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(const AiToolsApp());
+    await tester.pumpAndSettle();
+
+    // Default is Arabic.
+    expect(find.text('أدوات الذكاء الاصطناعي'), findsOneWidget);
+
+    // Switch to English.
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('AI Tools'), findsOneWidget);
+    expect(find.text('Search for a tool...'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
+
+    // Switch back to Arabic.
+    await tester.tap(find.text('عربي'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('أدوات الذكاء الاصطناعي'), findsOneWidget);
   });
 }
