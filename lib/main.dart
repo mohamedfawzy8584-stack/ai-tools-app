@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
   runApp(const AiToolsApp());
@@ -408,6 +407,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await prefs.setStringList('favorite_tools', _favorites.toList());
   }
 
+  Future<void> _openTool(AiTool tool) async {
+    final uri = Uri.parse(tool.url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   List<AiTool> get _filteredTools {
     final q = _query.trim().toLowerCase();
     return tools.where((tool) {
@@ -530,13 +534,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           tool: tool,
                           isFavorite: _favorites.contains(tool.url),
                           onFavoriteToggle: () => _toggleFavorite(tool),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => ToolWebViewScreen(tool: tool),
-                              ),
-                            );
-                          },
+                          onTap: () => _openTool(tool),
                         );
                       },
                     ),
@@ -699,69 +697,6 @@ class _ToolCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class ToolWebViewScreen extends StatefulWidget {
-  const ToolWebViewScreen({super.key, required this.tool});
-
-  final AiTool tool;
-
-  @override
-  State<ToolWebViewScreen> createState() => _ToolWebViewScreenState();
-}
-
-class _ToolWebViewScreenState extends State<ToolWebViewScreen> {
-  late final WebViewController _controller;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (_) {
-            if (mounted) {
-              setState(() => _isLoading = false);
-            }
-          },
-        ),
-      )
-      ..loadRequest(Uri.parse(widget.tool.url));
-  }
-
-  Future<void> _openInBrowser() async {
-    final uri = Uri.parse(widget.tool.url);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.tool.nameAr),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'إعادة تحميل',
-            onPressed: () => _controller.reload(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.open_in_browser),
-            tooltip: 'فتح في المتصفح',
-            onPressed: _openInBrowser,
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_isLoading) const Center(child: CircularProgressIndicator()),
-        ],
       ),
     );
   }
