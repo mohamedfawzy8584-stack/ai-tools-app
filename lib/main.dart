@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   runApp(const AiToolsApp());
@@ -379,9 +380,23 @@ class _HomeScreenState extends State<HomeScreen> {
   String _query = '';
   String _selectedCategory = 'الكل';
   bool _showFavoritesOnly = false;
-  final Set<String> _favorites = {};
+  Set<String> _favorites = {};
 
-  void _toggleFavorite(AiTool tool) {
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _favorites = prefs.getStringList('favorite_tools')?.toSet() ?? {};
+    });
+  }
+
+  Future<void> _toggleFavorite(AiTool tool) async {
+    final prefs = await SharedPreferences.getInstance();
     setState(() {
       if (_favorites.contains(tool.url)) {
         _favorites.remove(tool.url);
@@ -389,17 +404,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _favorites.add(tool.url);
       }
     });
+    await prefs.setStringList('favorite_tools', _favorites.toList());
   }
 
-  void _openTool(AiTool tool) {
-    // نسخة تشخيصية: عرض رابط الأداة ونسخه، بدون أي إضافات خارجية.
-    Clipboard.setData(ClipboardData(text: tool.url));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('تم نسخ رابط ${tool.nameAr}: ${tool.url}'),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+  Future<void> _openTool(AiTool tool) async {
+    final uri = Uri.parse(tool.url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   List<AiTool> get _filteredTools {
